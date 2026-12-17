@@ -14,7 +14,7 @@ export default function ContactPage() {
   });
   const [submitted, setSubmitted] = useState(false);
   const [contact, setContact] = useState({
-    email: "aro2c@info.com",
+    email: "contact@aro2c.invalid",
     phone: "12345678",
     address: "500 Howard St, San Francisco, CA 94105"
   });
