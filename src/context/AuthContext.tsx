@@ -39,17 +39,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const { showNotification } = useNotification();
 
-  // Load session from localStorage on initialization
   useEffect(() => {
-    const savedUser = localStorage.getItem("aro2c_user");
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch (e) {
-        localStorage.removeItem("aro2c_user");
-      }
-    }
-    setIsLoading(false);
+    let active = true;
+    fetch('/api/auth/session').then(response => response.json())
+      .then(data => { if (active) setUser(data.user ?? null); })
+      .catch(() => {})
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {

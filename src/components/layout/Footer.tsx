@@ -22,8 +22,8 @@ import { SiOpenai, SiAnthropic } from "react-icons/si";
 export default function Footer() {
   const [activeAI, setActiveAI] = useState<string | null>(null);
   const [contact, setContact] = useState({
-    email: "contact@aro2c.com",
-    phone: "+1 (800) 555-0199",
+    email: "aro2c@info.com",
+    phone: "12345678",
     address: "500 Howard St, San Francisco, CA 94105"
   });
 

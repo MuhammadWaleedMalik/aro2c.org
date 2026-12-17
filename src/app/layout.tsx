@@ -19,7 +19,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "aro2c | B2B Order-to-Cash & Accounts Receivable Automation",
+  icons: {"icon":"/aro2c.ico"},
+
+  title: "aro2c",
   description:
     "aro2c is an AI-powered accounts receivable (AR) automation software platform. Accelerate cash flow, slash DSO by 40%, and achieve 99% autonomous cash application matching.",
   keywords: [

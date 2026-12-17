@@ -1,3 +1,4 @@
+import { withSiteSession } from '@/lib/site-session';
 // src/app/api/auth/login/route.ts
 import { NextResponse } from "next/server";
 import { readDB } from "@/lib/db";
@@ -15,13 +16,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const adminEmail = process.env.ADMIN_EMAIL || "admin@gmail.com";
-    const adminPassword = process.env.ADMIN_PASSWORD || "admin@123456";
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPassword = process.env.ADMIN_PASSWORD;
 
     // 1. Check Admin Login
-    if (email.toLowerCase() === adminEmail.toLowerCase()) {
+    if (adminEmail && adminPassword && email.toLowerCase() === adminEmail.toLowerCase()) {
       if (password === adminPassword) {
-        return NextResponse.json({
+        return withSiteSession(NextResponse.json({
           message: "Administrator authenticated successfully.",
           user: {
             id: "admin-system",
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
             age: 35,
             role: "admin",
           },
-        });
+        }), { id: "admin-system", role: "admin" });
       } else {
         return NextResponse.json(
           { error: "Invalid administrative credentials." },
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
     }
 
     // 2. Check Standard User Login
-    const db = readDB();
+    const db = (await readDB());
     const user = db.users.find(
       (u) => u.email.toLowerCase() === email.toLowerCase()
     );
@@ -66,10 +67,10 @@ export async function POST(request: Request) {
     // Return user without passwordHash
     const { passwordHash: _, ...safeUser } = user;
 
-    return NextResponse.json({
+    return withSiteSession(NextResponse.json({
       message: "Authenticated successfully.",
       user: safeUser,
-    });
+    }), { id: user.id, role: "user" });
   } catch (error) {
     console.error("Login API error:", error);
     return NextResponse.json(

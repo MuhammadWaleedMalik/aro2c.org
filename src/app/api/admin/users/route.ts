@@ -1,10 +1,12 @@
+import { requireSiteAdmin } from '@/lib/site-session';
 // src/app/api/admin/users/route.ts
 import { NextResponse } from "next/server";
 import { readDB, writeDB } from "@/lib/db";
 
 export async function GET(request: Request) {
   try {
-    const db = readDB();
+    if (!(await requireSiteAdmin())) return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
+    const db = (await readDB());
     
     // Return all registered users, omitting password hashes
     const safeUsers = db.users.map(({ passwordHash: _, ...user }) => user);
@@ -21,6 +23,7 @@ export async function GET(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    if (!(await requireSiteAdmin())) return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get("userId");
 
@@ -31,7 +34,7 @@ export async function DELETE(request: Request) {
       );
     }
 
-    const db = readDB();
+    const db = (await readDB());
     const userIndex = db.users.findIndex((u) => u.id === userId);
 
     if (userIndex === -1) {
@@ -43,7 +46,7 @@ export async function DELETE(request: Request) {
 
     // Delete user from db array
     db.users.splice(userIndex, 1);
-    writeDB(db);
+    (await writeDB(db));
 
     return NextResponse.json({
       message: "User account permanently deleted.",

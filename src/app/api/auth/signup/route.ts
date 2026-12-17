@@ -1,3 +1,4 @@
+import { withSiteSession } from '@/lib/site-session';
 // src/app/api/auth/signup/route.ts
 import { NextResponse } from "next/server";
 import { readDB, writeDB, UserDB } from "@/lib/db";
@@ -15,15 +16,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const adminEmail = process.env.ADMIN_EMAIL || "admin@gmail.com";
-    if (email.toLowerCase() === adminEmail.toLowerCase()) {
+    const adminEmail = process.env.ADMIN_EMAIL;
+    if (adminEmail && email.toLowerCase() === adminEmail.toLowerCase()) {
       return NextResponse.json(
         { error: "This email address is reserved for system administration." },
         { status: 400 }
       );
     }
 
-    const db = readDB();
+    const db = (await readDB());
     const userExists = db.users.some(
       (u) => u.email.toLowerCase() === email.toLowerCase()
     );
@@ -53,15 +54,12 @@ export async function POST(request: Request) {
     };
 
     db.users.push(newUser);
-    writeDB(db);
+    (await writeDB(db));
 
     // Omit sensitive data
     const { passwordHash: _, ...safeUser } = newUser;
 
-    return NextResponse.json(
-      { message: "Registration completed successfully.", user: safeUser },
-      { status: 201 }
-    );
+    return withSiteSession(NextResponse.json({ message: "Registration completed successfully.", user: safeUser }, { status: 201 }), { id: newUser.id, role: "user" });
   } catch (error) {
     console.error("Signup error:", error);
     return NextResponse.json(

@@ -10,7 +10,8 @@ import {
   FaChartLine, FaFileInvoiceDollar, FaCoins, FaUserCheck,
   FaCreditCard, FaSignOutAlt, FaRobot, FaCheckCircle, FaBell,
   FaUser, FaTrashAlt, FaBan, FaShieldAlt, FaMapMarkerAlt, FaEnvelope,
-  FaPhone, FaDatabase, FaLock, FaUsers, FaUnlock, FaSave
+  FaPhone, FaDatabase, FaLock, FaUsers, FaUnlock, FaSave,
+  FaChevronRight,
 } from "react-icons/fa";
 
 function DashboardContent() {

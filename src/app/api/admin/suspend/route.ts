@@ -1,9 +1,11 @@
+import { requireSiteAdmin } from '@/lib/site-session';
 // src/app/api/admin/suspend/route.ts
 import { NextResponse } from "next/server";
 import { readDB, writeDB } from "@/lib/db";
 
 export async function POST(request: Request) {
   try {
+    if (!(await requireSiteAdmin())) return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
     const body = await request.json();
     const { userId, action } = body; // action is either "suspend" or "reactivate"
 
@@ -21,7 +23,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = readDB();
+    const db = (await readDB());
     const userIndex = db.users.findIndex((u) => u.id === userId);
 
     if (userIndex === -1) {
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
     const newStatus = action === "suspend" ? "suspended" : "active";
     db.users[userIndex].packageStatus = newStatus;
 
-    writeDB(db);
+    (await writeDB(db));
 
     const { passwordHash: _, ...safeUser } = db.users[userIndex];
 

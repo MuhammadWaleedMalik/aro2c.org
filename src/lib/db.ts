@@ -1,3 +1,4 @@
+import { MongoClient } from 'mongodb';
 // src/lib/db.ts
 import fs from "fs";
 import path from "path";
@@ -5,6 +6,7 @@ import path from "path";
 const DB_PATH = path.join(process.cwd(), "src/data/db.json");
 
 export interface UserDB {
+  demoCheckout?: boolean;
   id: string;
   name: string;
   email: string;
@@ -44,32 +46,62 @@ const defaultData: DBData = {
   },
 };
 
-export function readDB(): DBData {
-  try {
-    if (!fs.existsSync(DB_PATH)) {
-      const dir = path.dirname(DB_PATH);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      fs.writeFileSync(DB_PATH, JSON.stringify(defaultData, null, 2), "utf-8");
-      return defaultData;
+type StoredDatabase = {_id: string; version: number; data: DBData};
+const revisions = new WeakMap<DBData, number>();
+let mongo: Promise<MongoClient> | undefined;
+
+async function records() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error('MONGODB_URI is required.');
+  mongo ??= new MongoClient(uri).connect().catch(error => { mongo = undefined; throw error; });
+  return (await mongo).db().collection<StoredDatabase>('application_state');
+}
+
+function cleanData(data: DBData): DBData {
+  const cleaned = JSON.parse(JSON.stringify(data, (key, value) =>
+    /^(cardDetails|cardInfo|cardCredentials|cardNumber|cardholder|cardholderName|nameOnCard|cardExpiry|cardCvc|cvv|cvc)$/i.test(key) ? undefined : value,
+  )) as DBData;
+  const fields = cleaned.contactInfo as unknown as Record<string, unknown>;
+  if (fields) {
+    for (const key of Object.keys(fields)) {
+      if (key.toLowerCase().endsWith('email')) fields[key] = "aro2c@info.com";
+      if (key.toLowerCase().includes('phone')) fields[key] = '12345678';
+      if (key === 'companyName') fields[key] = "aro2c.org";
     }
-    const content = fs.readFileSync(DB_PATH, "utf-8");
-    return JSON.parse(content);
+  }
+  return cleaned;
+}
+
+async function firstState(): Promise<DBData> {
+  const defaults: DBData = defaultData;
+  try {
+    const source = await fs.promises.readFile(DB_PATH, 'utf8');
+    const restored = JSON.parse(source) as Partial<DBData>;
+    return cleanData({...defaults, ...restored});
   } catch (error) {
-    console.error("Error reading database:", error);
-    return defaultData;
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return cleanData(defaults);
   }
 }
 
-export function writeDB(data: DBData): void {
-  try {
-    const dir = path.dirname(DB_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), "utf-8");
-  } catch (error) {
-    console.error("Error writing database:", error);
+export async function readDB(): Promise<DBData> {
+  const collection = await records();
+  let current = await collection.findOne({_id: 'site'});
+  if (!current) {
+    const data = await firstState();
+    await collection.updateOne({_id: 'site'}, {$setOnInsert: {version: 0, data}}, {upsert: true});
+    current = await collection.findOne({_id: 'site'});
   }
+  if (!current) throw new Error('Database initialization failed.');
+  const data = cleanData(current.data);
+  revisions.set(data, current.version);
+  return data;
+}
+
+export async function writeDB(data: DBData): Promise<void> {
+  const version = revisions.get(data);
+  if (version === undefined) throw new Error('A fresh database snapshot is required.');
+  const saved = await (await records()).updateOne({_id: 'site', version}, {$set: {data: cleanData(data)}, $inc: {version: 1}});
+  if (!saved.matchedCount) throw new Error('The account data changed. Retry the request.');
+  revisions.set(data, version + 1);
 }
