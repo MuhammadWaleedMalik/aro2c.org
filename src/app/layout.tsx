@@ -49,6 +49,8 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-full flex flex-col bg-white text-slate-800 selection:bg-brand-purple/20 selection:text-brand-purple-dark`}
       >
+        <div data-domain-logo={true} style={{padding:"8px clamp(12px, 4vw, 56px)",borderBottom:"1px solid #d9dde3",background:"#fbfcfd",color:"#161d25"}}><a href="/" aria-label="aro2c.org home" style={{display:"inline-flex",alignItems:"center",gap:8,color:"inherit",fontWeight:700,textDecoration:"none"}}><img src="/aro2c.ico" alt="" width="32" height="32" style={{objectFit:"contain"}} />aro2c.org</a></div>
+        
         <ThemeProvider>
           <NotificationProvider>
             <AuthProvider>
