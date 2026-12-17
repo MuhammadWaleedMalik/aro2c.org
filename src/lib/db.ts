@@ -64,7 +64,7 @@ function cleanData(data: DBData): DBData {
   const fields = cleaned.contactInfo as unknown as Record<string, unknown>;
   if (fields) {
     for (const key of Object.keys(fields)) {
-      if (key.toLowerCase().endsWith('email')) fields[key] = "aro2c@info.com";
+      if (key.toLowerCase().endsWith('email')) fields[key] = "contact@aro2c.invalid";
       if (key.toLowerCase().includes('phone')) fields[key] = '12345678';
       if (key === 'companyName') fields[key] = "aro2c.org";
     }
