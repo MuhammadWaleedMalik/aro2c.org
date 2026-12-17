@@ -65,7 +65,7 @@ function LoginContent() {
               <input
                 type="email"
                 required
-                placeholder="analyst@enterprise.com"
+                placeholder="Email address"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-brand-purple focus:bg-white transition-all text-slate-800"
